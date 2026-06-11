@@ -57,3 +57,24 @@ def test_imagegen_requires_input_images():
         assert False, "expected ValueError"
     except ValueError:
         pass
+
+from packages.workflow.nodes.upscale_node import UpscaleHandler
+from packages.workflow.nodes.watermark_node import WatermarkHandler
+from packages.workflow.nodes.archive_node import ArchiveHandler
+
+def test_upscale_resizes_by_scale():
+    out = UpscaleHandler().run({"images": [_img("red", (10, 20))]}, {"scale": 3}, RunContext(node_id="u"))
+    assert out["images"][0].size == (30, 60)
+
+def test_watermark_passthrough():
+    src = [_img("red"), _img("blue")]
+    out = WatermarkHandler().run({"images": src}, {}, RunContext(node_id="w"))
+    assert out["images"] == src
+
+def test_archive_passthrough_marks_final():
+    events = []
+    ctx = RunContext(node_id="a", on_event=events.append)
+    src = [_img("red")]
+    out = ArchiveHandler().run({"images": src}, {"folder": "archive"}, ctx)
+    assert out["images"] == src
+    assert any(e.get("payload", {}).get("final") for e in events)
