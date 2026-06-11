@@ -94,6 +94,7 @@ class Settings(BaseSettings):
     generated_dir: Path = ROOT / "data" / "generated"
     seed_scenes_dir: Path = ROOT / "data" / "seed_scenes"
     tryon_dir: Path = ROOT / "data" / "tryon"
+    workflow_runs_dir: Path = ROOT / "data" / "workflow_runs"
 
     @property
     def library_manifest(self) -> Path:
@@ -106,5 +107,6 @@ for d in (
     settings.generated_dir,
     settings.seed_scenes_dir,
     settings.tryon_dir,
+    settings.workflow_runs_dir,
 ):
     d.mkdir(parents=True, exist_ok=True)
