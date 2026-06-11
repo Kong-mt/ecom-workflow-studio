@@ -1,0 +1,25 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+.env.bak*
+.DS_Store
+*.egg-info/
+
+# Logs (may contain tokens / request payloads)
+logs/
+
+# Generated artifacts (keep dirs, ignore content)
+data/uploads/*
+data/generated/*
+data/tryon/*
+data/drafts/*
+data/workflow_runs/*
+!data/uploads/.gitkeep
+!data/generated/.gitkeep
+!data/tryon/.gitkeep
+
+# Auto-built manifest (regenerate with scripts/seed_library.py)
+data/seed_scenes/manifest.json

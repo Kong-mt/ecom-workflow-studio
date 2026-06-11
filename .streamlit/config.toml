@@ -1,0 +1,9 @@
+# Streamlit theme — keep in sync with the global CSS injected in streamlit_app.py.
+# Central place to retune the look (e.g. switch base to "dark" or change the accent).
+[theme]
+base = "light"
+primaryColor = "#7c3aed"            # violet accent (buttons, links, active tab)
+backgroundColor = "#f5f6f8"         # soft-gray app canvas
+secondaryBackgroundColor = "#ffffff" # white cards / sidebar surface
+textColor = "#101828"
+font = "sans serif"
