@@ -31,3 +31,29 @@ def test_crop_padding_expands_box():
     out = CropHandler().run({"images": [img]}, {"padding": 0.5}, RunContext(node_id="c"))
     w, h = out["images"][0].size
     assert w > 10 and h > 10  # padded beyond the 10px subject
+
+from packages.workflow.nodes.imagegen_node import ImageGenHandler
+
+class _FakeSceneGen:
+    def __init__(self):
+        self.calls = []
+    def generate(self, product_image, reference_images, prompt_hint="", n=1):
+        self.calls.append((prompt_hint, n))
+        return [Image.new("RGB", (8, 8), "green") for _ in range(n)]
+
+def test_imagegen_one_image_per_prompt_times_n():
+    fake = _FakeSceneGen()
+    handler = ImageGenHandler(provider_factory=lambda p, m: fake)
+    params = {"prompts": ["正面", "反面", " "], "n_per_prompt": 2}
+    out = handler.run({"images": [_img("red"), _img("blue")]}, params, RunContext(node_id="g"))
+    # 2 non-blank prompts * 2 each = 4 images; blank prompt skipped
+    assert len(out["images"]) == 4
+    assert fake.calls == [("正面", 2), ("反面", 2)]
+
+def test_imagegen_requires_input_images():
+    handler = ImageGenHandler(provider_factory=lambda p, m: _FakeSceneGen())
+    try:
+        handler.run({"images": []}, {"prompts": ["x"]}, RunContext(node_id="g"))
+        assert False, "expected ValueError"
+    except ValueError:
+        pass
