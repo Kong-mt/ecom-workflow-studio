@@ -1,6 +1,7 @@
 # packages/workflow/graph.py
 from __future__ import annotations
 
+from collections import deque
 from dataclasses import dataclass, field
 
 
@@ -77,18 +78,20 @@ class Workflow:
 
 
 def topological_order(wf: Workflow) -> list[str]:
-    """Kahn's algorithm. Raises GraphError on a cycle."""
+    """Kahn's algorithm. Raises GraphError on a cycle or an edge that
+    references a node not present in the graph."""
     ids = [n.id for n in wf.nodes]
     indeg = {i: 0 for i in ids}
     adj: dict[str, list[str]] = {i: [] for i in ids}
     for e in wf.edges:
-        if e.source in adj and e.target in indeg:
-            adj[e.source].append(e.target)
-            indeg[e.target] += 1
-    queue = [i for i in ids if indeg[i] == 0]
+        if e.source not in adj or e.target not in indeg:
+            raise GraphError(f"edge references missing node: {e}")
+        adj[e.source].append(e.target)
+        indeg[e.target] += 1
+    queue = deque(i for i in ids if indeg[i] == 0)
     order: list[str] = []
     while queue:
-        node = queue.pop(0)
+        node = queue.popleft()
         order.append(node)
         for nxt in adj[node]:
             indeg[nxt] -= 1

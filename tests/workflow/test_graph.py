@@ -56,3 +56,23 @@ def test_validate_duplicate_id():
     data = {"name": "x", "nodes": [{"id": "a", "type": "input"}, {"id": "a", "type": "crop"}], "edges": []}
     with pytest.raises(GraphError, match="duplicate"):
         validate(Workflow.from_dict(data), PORTS)
+
+def test_topological_order_raises_on_unknown_edge_node():
+    data = {
+        "name": "bad",
+        "nodes": [{"id": "a", "type": "input"}],
+        "edges": [{"source": "a", "source_port": "images", "target": "ghost", "target_port": "images"}],
+    }
+    with pytest.raises(GraphError, match="missing node"):
+        topological_order(Workflow.from_dict(data))
+
+def test_topological_order_tolerates_duplicate_edges():
+    data = {
+        "name": "dup",
+        "nodes": [{"id": "a", "type": "input"}, {"id": "b", "type": "crop"}],
+        "edges": [
+            {"source": "a", "source_port": "images", "target": "b", "target_port": "images"},
+            {"source": "a", "source_port": "images", "target": "b", "target_port": "images"},
+        ],
+    }
+    assert topological_order(Workflow.from_dict(data)) == ["a", "b"]
