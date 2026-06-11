@@ -25,6 +25,9 @@ from packages.shared.storage import save_bytes, save_pil, upsert_env
 from packages.tryon import build_critics, build_garment_analyst, build_tryon_generator
 from packages.tryon.prompts import POSE_PRESETS, build_pose_directive
 from packages.tryon.service import get_job_state, start_tryon_job
+from packages.workflow.graph import GraphError, Workflow, validate
+from packages.workflow.nodes import build_node_registry, node_types_meta, port_specs
+from packages.workflow.service import get_run_state, start_workflow_run
 
 
 app = FastAPI(title="Social Marketing MVP", version="0.1.0")
@@ -358,6 +361,53 @@ def list_models():
         ],
         "active_provider": settings.scene_gen_provider,
     }
+
+
+# ---------- Workflow engine ----------
+# Persistence reuses the generic drafts endpoints:
+#   workflows  -> /drafts/workflow   (params = graph dict)
+#   prompts    -> /drafts/prompt     (params = {"text": ..., "node_type": ...})
+
+
+@app.get("/node-types")
+def node_types():
+    """Palette + per-node param schema for the editor."""
+    return {"node_types": node_types_meta()}
+
+
+@app.post("/workflows/run")
+async def workflows_run(
+    graph: str = Form(...),
+    images: list[UploadFile] = File(default=[]),
+):
+    try:
+        wf = Workflow.from_dict(json.loads(graph))
+    except (json.JSONDecodeError, KeyError, TypeError) as e:
+        raise HTTPException(400, f"Invalid workflow graph: {e}") from e
+    try:
+        validate(wf, port_specs())
+    except GraphError as e:
+        raise HTTPException(400, str(e)) from e
+
+    input_nodes = [n.id for n in wf.nodes if n.type == "input"]
+    if not input_nodes:
+        raise HTTPException(400, "Workflow needs an input node")
+
+    pil_images = [
+        Image.open(BytesIO(await f.read())).convert("RGB") for f in images
+    ]
+    # M1: all uploads seed the first input node.
+    source_images = {input_nodes[0]: pil_images}
+    run_id = start_workflow_run(wf, source_images, build_node_registry())
+    return {"run_id": run_id}
+
+
+@app.get("/workflows/runs/{run_id}")
+def workflows_run_state(run_id: str):
+    try:
+        return get_run_state(run_id)
+    except KeyError as e:
+        raise HTTPException(404, "run not found") from e
 
 
 @app.get("/tryon/config", response_model=TryOnConfigResponse)
